@@ -72,21 +72,22 @@
       <div class="prose-intro reveal">
         <h2 class="section-title green" style="margin-bottom:20px">About</h2>
         <p>
-          After working as a developer, I studied computer science and mathematics at the Technion and did my MSc with
-          <a href="https://avivt.github.io/avivt/" target="_blank" rel="noopener">Prof. Aviv Tamar</a> on
-          flow-based generative models. At ISTA, as a predoc
-          intern and then during one year of PhD studies, I worked with
-          <a href="https://ista.ac.at/en/research/bronstein-group/" target="_blank" rel="noopener">Prof. Alex Bronstein</a> and
-          <a href="https://ista.ac.at/en/research/schanda-group/" target="_blank" rel="noopener">Prof. Paul Schanda</a> on
-          steering and
-          reusing pretrained models for proteins, and with
-          <a href="https://ista.ac.at/en/research/lemeshko-group/" target="_blank" rel="noopener">Prof. Mikhail Lemeshko</a> on
-          neural wave functions for few-body physics.
+          I'm a graduate student and ELLIS scholar. I want to understand how large models represent what they learn,
+          and how they can reason and keep learning beyond their training. My focus is representation learning,
+          latent reasoning and continual learning.
         </p>
         <p>
-          Each project built on what was already known instead of learning it from scratch. Next, I want to study one question directly:
-          <em>how do we add something new to a pretrained model without breaking what it
-          already knows?</em> I plan to approach it through representation learning, latent reasoning and continual learning.
+          Currently, I'm working on reducing forgetting in self-adapting language models.
+        </p>
+        <p>
+          Previously, I spent a year as a PhD student at ISTA. There I worked with
+          <a href="https://ista.ac.at/en/research/bronstein-group/" target="_blank" rel="noopener">Prof. Alex Bronstein</a> and
+          <a href="https://ista.ac.at/en/research/schanda-group/" target="_blank" rel="noopener">Prof. Paul Schanda</a> on
+          steering and reusing pretrained generative models for proteins, and with
+          <a href="https://ista.ac.at/en/research/lemeshko-group/" target="_blank" rel="noopener">Prof. Mikhail Lemeshko</a> on
+          neural wave functions. Before that, I did my MSc at the Technion with
+          <a href="https://avivt.github.io/avivt/" target="_blank" rel="noopener">Prof. Aviv Tamar</a> on flow-matching
+          models.
         </p>
       </div>
 
@@ -126,7 +127,8 @@
             by ignoring augmentations that preserve content and by predicting in latent space.
           </p>
           <p class="q">
-            What are good augmentations for text, ones that change the phrasing but not the meaning?
+            Which changes to a text keep its meaning, from rephrasings to images with the same content? What geometry
+            should the resulting representations have?
           </p>
         </article>
         <article class="interest reveal">
@@ -137,12 +139,12 @@
           <p class="sub">Latent reasoning</p>
           <p>
             Today's models mostly reason by writing out a chain of thought in tokens, so the reasoning is tied to the
-            language it is written in. I'm interested in reasoning that happens in representation space, beyond explicit
-            chain-of-thought.
+            language it is written in. I'm interested in reasoning that happens in representation space. Current latent
+            methods are still trained to imitate written steps, which may be why they trail explicit chain-of-thought.
           </p>
           <p class="q">
-            How can we train reasoning without imitating human chain-of-thought, and how can we evaluate reasoning
-            built on concepts humans don&rsquo;t share?
+            Can we guide thoughts without dictating them? For example, by asking only that similar problems share a
+            strategy.
           </p>
         </article>
         <article class="interest reveal">
@@ -157,8 +159,7 @@
             needed, and specific facts (new, outdated or private) in an external memory.
           </p>
           <p class="q">
-            Could science, which combines skills with domain knowledge and has testable answers, teach models to reuse
-            skills in new domains?
+            Should a new skill be merged into the weights, or built as a module that composes with existing ones?
           </p>
         </article>
       </div>
@@ -187,7 +188,7 @@
         <a class="pub-card reveal" href="posts/mlff-protein-environments.html">
           <div class="pub-thumb"><img src="assets/img/iclr/thumb-home.webp" alt="UMAP of MACE features colored by secondary structure and by amino acid identity" loading="lazy"></div>
           <div class="pub-body">
-            <div class="pub-meta"><span class="chip">ICLR 2026</span><span class="chip quiet">GenBio @ ICML 2026</span></div>
+            <div class="pub-meta"><span class="chip">ICLR 2026</span><span class="chip quiet">GenBio @ ICML 2025</span></div>
             <h3>Representing local protein environments with machine learning force fields</h3>
             <p class="pub-teaser">A machine learning force field trained only on small molecules turns out to learn the fundamental units of protein chemistry.</p>
             <span class="pub-read">Read the post <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>

@@ -58,7 +58,8 @@
         nothing about the conditions of a specific experiment. We keep it frozen and do posterior sampling with likelihoods
         from three very different measurement types (NMR, X-ray crystallography and cryo-EM), alone or composed together.
         Each data source is one differentiable likelihood term, so adding a modality needs no retraining. The output is a
-        small ensemble whose <em>averaged</em> predictions match the data.
+        small ensemble whose <em>averaged</em> predictions match the data. Guidance reaches rare modes of the frozen model,
+        and corrects it where it lacks information about the experiment, such as bound ligands or partner proteins.
 </p>
       <p class="new"><b>What&rsquo;s new.</b> One plug-and-play inverse solver for three measurement types and their combinations, likelihoods on how much the structure <em>fluctuates</em> and not only on its average, and benchmarks on 91 NMR systems, where guided ensembles beat the expert-deposited NMR ensembles in 70 cases (77%).</p>
     </div>

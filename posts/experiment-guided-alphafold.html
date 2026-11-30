@@ -41,7 +41,7 @@
       <a class="back-link" href="../publications.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All publications</a>
       <div class="pub-meta"><span class="chip">ICML 2025</span><span class="chip quiet">GEM @ ICLR 2025 spotlight</span></div>
       <h1>Inverse problems with experiment-guided AlphaFold</h1>
-      <p class="post-sub">AlphaFold3 often predicts a protein's most common structure, though proteins take on many shapes. We guide it with experimental data to predict the whole ensemble.</p>
+      <p class="post-sub">AlphaFold3 predicts a protein's most common structure. Its rarer shapes are still within its distribution, and we guide it with experimental data to reach them.</p>
       <p class="post-authors">Advaith Maddipatla*, Nadav Bojan Sellam*, <b>Meital Bojan</b>*, Sanketh Vedula, Paul Schanda, Ailie Marx, Alex M. Bronstein &middot; Technion &amp; ISTA &middot; <span style="font-size:.85em">*equal contribution</span></p>
       <div class="post-links">
         <a class="btn" href="https://arxiv.org/abs/2502.09372" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>arXiv</a>
@@ -60,7 +60,7 @@
         the prior and differentiable forward models of the measurements as the likelihood, sampled with guidance. The guided predictions fit the data better than AlphaFold3 alone, sometimes better than the
         structures experts deposited, in minutes instead of hours.
 </p>
-      <p class="new"><b>What&rsquo;s new.</b> Treating the ensemble, not the single structure, as the unit of inference. Experiments measure averages, so the members are guided jointly. This lets the ensemble split across conformations and capture rare ones. A single structure, or structures guided one by one, cannot do this.</p>
+      <p class="new"><b>What&rsquo;s new.</b> Treating the ensemble, not the single structure, as the unit of inference. Experiments measure averages, so the members are guided jointly. This lets the ensemble split across modes, including rare ones the prior almost never samples. Guiding each structure on its own misses them.</p>
     </div>
 
     <h2>One input, a distribution of outputs</h2>
