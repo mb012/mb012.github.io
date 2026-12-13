@@ -22,7 +22,7 @@
   var outRangeU = el.querySelector("#wf-range-u");
   var outRangeH = el.querySelector("#wf-range-h");
 
-  var C = 1, R0 = 0.2, RMAX = 16, N = 1400;
+  var C = 4, R0 = 0.25, RMAX = 16, N = 1400;
   var scale = "linear";
   var sol = null;
 
@@ -61,7 +61,7 @@
     var g = new Float64Array(N), res = new Float64Array(N), gmax = 0;
     for (i = 0; i < N; i++) { g[i] = Math.exp(-aS / (r[i] * r[i]) - kappa * r[i]); if (g[i] > gmax) gmax = g[i]; }
     for (i = 0; i < N; i++) { g[i] /= gmax; res[i] = u[i] / g[i]; }
-    var rShow = Math.min(RMAX - 2.5, Math.max(4, r[imx] + 7 / kappa));
+    var rShow = 8; // fixed window, so the slider visibly narrows the peak
     // ranges over the shown window, excluding the last bit where the box wall forces u -> 0
     var umin = Infinity, umax = 0, hmin = Infinity, hmax = 0;
     for (i = 0; i < N; i++) {
@@ -87,69 +87,57 @@
     if (xlabel) ctx.fillText(xlabel, (L + W - Rr) / 2, H - 4);
   }
 
-  function drawTop() {
+  // Both plots share the same size and the same y axis, so their ranges can be compared directly.
+  function plot(canvas, title, xlabel, curves) {
     var P = Demo.palette();
-    var g = Demo.fit(cTop, cTop.clientWidth < 520 ? 1.5 : 2.6);
+    var g = Demo.fit(canvas, canvas.clientWidth < 520 ? 1.8 : 3.3);
     var ctx = g.ctx, W = g.w, H = g.h;
     ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
     if (!sol) return;
     var L = 44, Rr = 14, T = 30, B = H - 30, xmax = sol.rShow;
+    var lg = scale === "log", low = -Math.ceil(sol.uOrders);
+    var ymin = lg ? low : 0, ymax = lg ? -low * 0.06 : 1.12;
     function X(r) { return L + r / xmax * (W - L - Rr); }
-    var lg = scale === "log";
-    var ymin = lg ? -30 : -0.05, ymax = lg ? 0.5 : 1.12;
     function Y(v) { return B - (v - ymin) / (ymax - ymin) * (B - T); }
-    function val(v) { return lg ? Math.log10(Math.max(1e-30, Math.abs(v))) : v; }
-    axes(ctx, W, H, L, Rr, T, B, xmax, P, "distance between the molecules, r");
-    // y ticks
+    function val(v) { return lg ? Math.max(ymin, Math.log10(Math.max(1e-300, Math.abs(v)))) : v; }
+    axes(ctx, W, H, L, Rr, T, B, xmax, P, xlabel);
+    var ticks = [0, 0.5, 1];
+    if (lg) { ticks = []; var st = low < -12 ? 5 : 3; for (var t = 0; t >= low; t -= st) ticks.push(t); }
     ctx.textAlign = "right"; ctx.fillStyle = P.muted;
-    (lg ? [0, -10, -20, -30] : [0, 0.5, 1]).forEach(function (v) {
-      ctx.fillText(lg ? (v === 0 ? "1" : "10^" + v) : v.toFixed(1), L - 6, Y(v) + 3);
+    ticks.forEach(function (v) {
+      if (lg && v !== 0) {
+        var ex = "\u2212" + (-v);
+        ctx.font = "500 9px Inter, sans-serif"; ctx.fillText(ex, L - 5, Y(v) - 1);
+        var ew = ctx.measureText(ex).width;
+        ctx.font = "500 10.5px Inter, sans-serif"; ctx.fillText("10", L - 6 - ew, Y(v) + 4);
+      } else ctx.fillText(lg ? "1" : v.toFixed(1), L - 6, Y(v) + 3);
       ctx.strokeStyle = P.lineSoft; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - Rr, Y(v)); ctx.stroke();
     });
-    // wave function (filled in linear)
-    ctx.beginPath();
-    var started = false;
-    for (var i = 0; i < sol.r.length && sol.r[i] <= xmax; i++) {
-      var y = Y(Math.max(ymin, val(sol.u[i])));
-      if (!started) { ctx.moveTo(X(sol.r[i]), y); started = true; } else ctx.lineTo(X(sol.r[i]), y);
-    }
-    if (!lg) { ctx.lineTo(X(xmax), Y(0)); ctx.lineTo(X(sol.r[0]), Y(0)); ctx.closePath(); ctx.fillStyle = Demo.alpha(P.olive, 0.16); ctx.fill(); }
-    ctx.beginPath(); started = false;
-    for (i = 0; i < sol.r.length && sol.r[i] <= xmax; i++) {
-      var yy = Y(Math.max(ymin, val(sol.u[i])));
-      if (!started) { ctx.moveTo(X(sol.r[i]), yy); started = true; } else ctx.lineTo(X(sol.r[i]), yy);
-    }
-    ctx.strokeStyle = P.olive; ctx.lineWidth = 2.6; ctx.stroke();
-    // envelope
-    ctx.beginPath(); started = false;
-    for (i = 0; i < sol.r.length && sol.r[i] <= xmax; i++) {
-      var ye = Y(Math.max(ymin, val(sol.g[i])));
-      if (!started) { ctx.moveTo(X(sol.r[i]), ye); started = true; } else ctx.lineTo(X(sol.r[i]), ye);
-    }
-    ctx.strokeStyle = P.ochre; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+    curves.forEach(function (c) {
+      ctx.beginPath();
+      var i = 0;
+      for (; i < sol.r.length && sol.r[i] <= xmax; i++) {
+        if (i === 0) ctx.moveTo(X(sol.r[i]), Y(val(c.y[i]))); else ctx.lineTo(X(sol.r[i]), Y(val(c.y[i])));
+      }
+      ctx.strokeStyle = P[c.color]; ctx.lineWidth = c.dash ? 2 : 2.6;
+      ctx.setLineDash(c.dash ? [6, 5] : []); ctx.stroke(); ctx.setLineDash([]);
+      if (c.fill && !lg) {
+        ctx.lineTo(X(sol.r[i - 1]), Y(0)); ctx.lineTo(X(sol.r[0]), Y(0)); ctx.closePath();
+        ctx.fillStyle = Demo.alpha(P[c.color], 0.16); ctx.fill();
+      }
+    });
     ctx.textAlign = "left"; ctx.font = "500 12px Inter, sans-serif"; ctx.fillStyle = P.muted;
-    ctx.fillText("the exact wave function and the analytic envelope" + (lg ? " (log scale)" : ""), 12, 18);
+    ctx.fillText(title + (lg ? " (log scale)" : ""), 12, 18);
+  }
+
+  function drawTop() {
+    plot(cTop, "exact wave function and envelope", null, sol && [
+      { y: sol.u, color: "olive", fill: true }, { y: sol.g, color: "ochre", dash: true }]);
   }
 
   function drawBot() {
-    var P = Demo.palette();
-    var g = Demo.fit(cBot, cBot.clientWidth < 520 ? 2.2 : 4.2);
-    var ctx = g.ctx, W = g.w, H = g.h;
-    ctx.fillStyle = P.bg; ctx.fillRect(0, 0, W, H);
-    if (!sol) return;
-    var L = 44, Rr = 14, T = 28, B = H - 22, xmax = sol.rShow;
-    function X(r) { return L + r / xmax * (W - L - Rr); }
-    function Y(v) { return B - v / 1.1 * (B - T); }
-    axes(ctx, W, H, L, Rr, T, B, xmax, P, null);
-    ctx.textAlign = "right"; ctx.fillStyle = P.muted; ctx.font = "500 10.5px Inter, sans-serif";
-    [0, 1].forEach(function (v) { ctx.fillText(v.toFixed(0), L - 6, Y(v) + 3); });
-    ctx.beginPath();
-    for (var i = 0; i < sol.r.length && sol.r[i] <= xmax; i++) {
-      if (i === 0) ctx.moveTo(X(sol.r[i]), Y(sol.res[i])); else ctx.lineTo(X(sol.r[i]), Y(sol.res[i]));
-    }
-    ctx.strokeStyle = P.oliveDeep; ctx.lineWidth = 2.6; ctx.stroke();
-    ctx.textAlign = "left"; ctx.font = "500 12px Inter, sans-serif"; ctx.fillStyle = P.muted;
-    ctx.fillText("what's left for the network to learn: wave function ÷ envelope", 12, 16);
+    plot(cBot, "what is left to learn", "distance between the molecules, r", sol && [
+      { y: sol.res, color: "oliveDeep" }]);
   }
 
   function update() {
@@ -158,8 +146,8 @@
     sol = solve(D);
     if (sol) {
       outE.textContent = sol.E.toFixed(2);
-      outRangeU.innerHTML = "10<sup>" + Math.round(sol.uOrders) + "</sup>";
-      outRangeH.innerHTML = "10<sup>" + sol.hOrders.toFixed(1) + "</sup>";
+      outRangeU.innerHTML = "10<sup>" + Math.round(sol.uOrders) + "</sup>&times;";
+      outRangeH.innerHTML = Math.round(Math.pow(10, sol.hOrders)) + "&times;";
     }
     drawTop(); drawBot();
   }
@@ -169,7 +157,7 @@
     b.addEventListener("click", function () {
       scale = b.getAttribute("data-scale");
       scaleBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      drawTop();
+      drawTop(); drawBot();
     });
   });
   update();
