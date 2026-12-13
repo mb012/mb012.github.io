@@ -76,8 +76,9 @@
     <h2>Training without examples</h2>
     <p>
       Neural wave functions take a different route. The network is not fitted to examples, because there are none. The network
-      <em>is</em> the wave function, and it is trained by minimizing the energy it predicts. The variational principle says that
-      the true ground state has the lowest energy, so lower is better. Methods like FermiNet and PauliNet have made this very
+      <em>is</em> the wave function, and it is trained by minimizing the energy it predicts. By the variational principle,
+      no wave function can have an energy below that of the true ground state. The energy can therefore serve as the
+      training loss, with no data needed. Methods like FermiNet and PauliNet have made this very
       successful for electrons. But for few-body systems in continuous space, existing work has mostly considered simple
       particles with short-range, isotropic interactions, <em>not realistic molecules</em>.
     </p>
