@@ -6,7 +6,7 @@
   <title>Symmetry-Aware Residual Learning of Wave Functions · Meital Bojan</title>
   <meta name="description" content="A physics-informed neural variational method for few-body states of ultracold polar molecules: the known symmetry and asymptotic behavior go into an analytic envelope, and a neural network learns only the residual.">
   <meta property="og:title" content="Symmetry-aware residual learning of few-body molecular wave functions">
-  <meta property="og:description" content="When much of the answer is already known, it can be built into the model, leaving the neural network to learn only what remains.">
+  <meta property="og:description" content="Instead of learning the whole solution from scratch, the neural network learns only what is not already known.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,7 +40,7 @@
       <a class="back-link" href="../publications.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All publications</a>
       <div class="pub-meta"><span class="chip">WiML @ NeurIPS 2026</span><span class="chip quiet">Under review (ICLR 2027)</span></div>
       <h1>Symmetry-aware residual learning of few-body molecular wave functions</h1>
-      <p class="post-sub">When much of the answer is already known, it can be built into the model, leaving the neural network to learn only what remains.</p>
+      <p class="post-sub">Instead of learning the whole solution from scratch, the neural network learns only what is not already known.</p>
       <p class="post-authors"><b>Meital Bojan</b>*, Mikhail Maslov*, Jing-Lun Li, Alex M. Bronstein, Mikhail Lemeshko &middot; ISTA &middot; <span style="font-size:.85em">*equal contribution</span></p>
       <div class="post-links">
         <a class="btn" href="https://arxiv.org/abs/2611.33576" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>arXiv</a>
@@ -58,38 +58,37 @@
         energy. Against high-accuracy reference solvers, it recovers ground and excited bound states with mean relative errors
         below 0.01%, and three-molecule ground-state energies agree at the percent level with an independent grid calculation.
       </p>
-      <p class="new"><b>What&rsquo;s new.</b> The wave function is split into an analytic part, which carries the symmetry and the short- and long-range behavior that physics already tells us, and a neural residual that learns the rest. The same analytic part also gives a physics-informed distribution for sampling training points. This takes neural few-body solvers beyond simple particles with short-range, isotropic interactions, to realistic polar molecules and three-molecule bound states.</p>
+      <p class="new"><b>What&rsquo;s new.</b> The wave function is split into an analytic part, which carries the symmetry and the short- and long-range behavior that physics already tells us, and a neural residual that learns the rest. The same analytic part also gives a physics-informed distribution for sampling training points. This takes neural few-body solvers beyond simple particles with short-range, isotropic interactions to realistic polar molecules and three-molecule bound states.</p>
     </div>
 
     <h2>Why molecules, and why it's hard</h2>
     <p>
       Polar molecules cooled to near absolute zero can be controlled with external fields, which makes them a great
-      playground for engineering quantum matter. Understanding what they do together requires their few-body bound
-      states, which determine which pairs and triples of molecules stick together, and with what energy.
+      playground for engineering quantum matter. Understanding what they do together requires their few-body bound states. These determine which pairs and triples of molecules stick together, and with what energy.
     </p>
     <p>
       Finding them means solving an eigenvalue problem, the Schr&ouml;dinger equation. For these molecules, the problem is
       difficult because the interactions are <em>anisotropic</em> (they depend on direction, not just distance) and
-      <em>long-ranged</em>, and the molecules have internal structure. Every added molecule adds dimensions, and grid-based solvers that are very accurate for two
+      <em>long-range</em>, and the molecules have internal structure. Every added molecule adds dimensions, and grid-based solvers that are very accurate for two
       molecules quickly become impractical beyond that.
     </p>
 
     <h2>Training without examples</h2>
     <p>
-      Neural wave functions take a different route. The network is not fit to examples, because there are none. The network
-      <em>is</em> the wave function, and it is trained by minimizing the energy it predicts. The variational principle says
+      Neural wave functions take a different route. The network is not fitted to examples, because there are none. The network
+      <em>is</em> the wave function, and it is trained by minimizing the energy it predicts. The variational principle says that
       the true ground state has the lowest energy, so lower is better. Methods like FermiNet and PauliNet have made this very
-      successful for electrons. But for few-body systems in continuous space, existing work mostly considered simple
+      successful for electrons. But for few-body systems in continuous space, existing work has mostly considered simple
       particles with short-range, isotropic interactions, <em>not realistic molecules</em>.
     </p>
 
     <h2>Building in what is already known</h2>
     <p>
-      The main idea is simple. Before solving anything, physics already tells us two things about the answer.
+      The main idea is simple. Before we solve anything, physics already tells us two things about the answer.
     </p>
     <ul class="keypoints">
-      <li><span class="n">1</span><span><strong>Symmetry.</strong> The wave function shouldn't care where in space the system is (translational invariance), and its angular dependence follows the structure of the Hamiltonian. Expanding in spherical harmonics handles the angles analytically and leaves a set of coupled <em>radial</em> functions, which can all be represented by one shared network.</span></li>
-      <li><span class="n">2</span><span><strong>Short and long range.</strong> When two molecules get very close, the wave function must die off under the repulsive wall. When they're far apart, a bound state must decay exponentially. Both behaviors follow from the WKB approximation, a classic physics shortcut that predicts how a wave function decays in regions the particles classically cannot reach, without solving the full equation. We use it as an <em>envelope</em>, a fixed and deliberately loosened curve that multiplies the network&rsquo;s output, so the right behavior at both ends is built in from the start.</span></li>
+      <li><span class="n">1</span><span><strong>Symmetry.</strong> The wave function shouldn't care where in space the system is (translational invariance), and its angular dependence follows the structure of the Hamiltonian. Expanding the wave function in spherical harmonics, a standard set of functions of direction, handles the angles analytically and leaves a set of coupled <em>radial</em> functions, which can all be represented by one shared network.</span></li>
+      <li><span class="n">2</span><span><strong>Short and long range.</strong> When two molecules get very close, the wave function must die off under the repulsive wall. When they're far apart, a bound state must decay exponentially. Both behaviors follow from the Wentzel&ndash;Kramers&ndash;Brillouin (WKB) approximation, a classic physics shortcut that predicts how a wave function decays in regions the particles classically cannot reach, without solving the full equation. We use it as an <em>envelope</em>, a fixed and deliberately loosened curve that multiplies the network&rsquo;s output, so the right behavior at both ends is built in from the start.</span></li>
     </ul>
     <p>
       So we factor the wave function as <strong>analytic envelope &times; neural residual</strong>. The network only has to learn
@@ -134,9 +133,8 @@
 
     <p>
       The log scale shows the problem a network would face on its own. The wave function covers many orders of
-      magnitude, sharply suppressed inside the core and decaying exponentially outside. Divide out the envelope and what's left is a smooth curve that spans only one or two orders of magnitude, with no sharp features. That's a much easier function to learn, and it's what we mean by <em>reducing the
-      effective dimensionality</em> of the problem. Nothing is approximated away. The network can still represent the full
-      solution, it just doesn't have to waste capacity on the parts we already understand.
+      magnitude, sharply suppressed inside the core and decaying exponentially outside. Divide out the envelope and what's left is a smooth curve that spans only one or two orders of magnitude, with no sharp features. That's a much easier function to learn. Nothing is approximated away. The network can still represent the full
+      solution, but it doesn't have to waste capacity on the parts we already understand.
     </p>
     <p>
       The envelope has a second use. It tells us <em>where to look</em>. To compute the energy, the wave function has to be
@@ -151,13 +149,13 @@
 
     <figure class="fig">
       <div class="fig-plate narrow"><img class="zoomable" loading="lazy" decoding="async" src="../assets/img/symmetry/optimization-dynamics.webp" alt="(a) Ground-state probability density at successive training steps, growing from nearly flat to a peak that matches the MDVR reference. (b) Energy during training for four Rabi frequencies, with a plateau at the continuum before dropping to the ground-state energy."></div>
-      <figcaption><b>Training dynamics.</b> (a) The learned probability density at successive training steps, compared with the reference solution (MDVR). (b) Energy during training for four field strengths &nu;. The envelope points to the right region from the first step, long before the model does.</figcaption>
+      <figcaption><b>Training dynamics.</b> (a) The learned probability density at successive training steps, compared with the reference solution from a grid solver, mapped discrete variable representation (MDVR). (b) Energy during training for four field strengths &nu;. The envelope points to the right region from the first step, long before the model does.</figcaption>
     </figure>
 
 
     <h2>What we found</h2>
     <ul>
-      <li><strong>Two molecules.</strong> Benchmarked against a high-accuracy grid solver (mapped discrete variable representation), the method recovers both ground and excited bound states of field-linked molecular pairs, with mean relative errors of 0.003% for the ground state and 0.008% for excited states.</li>
+      <li><strong>Two molecules.</strong> Benchmarked against a high-accuracy grid solver (MDVR), the method recovers both ground and excited bound states of field-linked molecular pairs, with mean relative errors of 0.003% for the ground state and 0.008% for excited states.</li>
       <li><strong>Three molecules.</strong> Here conventional solvers struggle. The problem is six-dimensional with 190 coupled angular channels, and a straightforward grid would need about 150&nbsp;GB to store a single wave function. Field-linked trimers have barely been studied. Our ground-state energies agree at the percent level with a separate grid calculation, providing an independent reference point for future three-body calculations.</li>
       <li><strong>The inductive biases matter.</strong> We ablated them one at a time and looked at convergence, training stability, and which solution the optimizer ends up in. Without the analytic angular decomposition, the network needed about 15&times; larger batches and 100&times; longer optimization on the same hardware.</li>
     </ul>
