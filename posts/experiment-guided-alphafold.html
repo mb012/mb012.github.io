@@ -41,7 +41,7 @@
       <a class="back-link" href="../publications.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All publications</a>
       <div class="pub-meta"><span class="chip">ICML 2025</span><span class="chip quiet">GEM @ ICLR 2025 spotlight</span></div>
       <h1>Inverse problems with experiment-guided AlphaFold</h1>
-      <p class="post-sub">AlphaFold3 predicts a protein's most common structure. Its rarer shapes are still within its distribution, and we guide it with experimental data to reach them.</p>
+      <p class="post-sub">AlphaFold3 predicts a protein's most common structure, and rarely produces the others. We guide it with experimental data to reach them.</p>
       <p class="post-authors">Advaith Maddipatla*, Nadav Bojan Sellam*, <b>Meital Bojan</b>*, Sanketh Vedula, Paul Schanda, Ailie Marx, Alex M. Bronstein &middot; Technion &amp; ISTA &middot; <span style="font-size:.85em">*equal contribution</span></p>
       <div class="post-links">
         <a class="btn" href="https://arxiv.org/abs/2502.09372" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>arXiv</a>
@@ -56,8 +56,7 @@
       <p>
         AlphaFold3 is a diffusion model that predicts a protein's 3D structure from its sequence, and it tends to output a
         single dominant mode. But proteins move, and experimental measurements are noisy <em>averages</em> over many
-        molecules in many shapes. This makes it an inverse problem, with the frozen AlphaFold3 as
-        the prior and differentiable forward models of the measurements as the likelihood, sampled with guidance. The guided predictions fit the data better than AlphaFold3 alone, sometimes better than the
+        molecules in many shapes. This makes it an inverse problem. The frozen AlphaFold3 is the prior, differentiable models of the measurements give the likelihood, and we sample with guidance. The guided predictions fit the data better than AlphaFold3 alone, sometimes better than the
         structures experts deposited, in minutes instead of hours.
 </p>
       <p class="new"><b>What&rsquo;s new.</b> Treating the ensemble, not the single structure, as the unit of inference. Experiments measure averages, so the members are guided jointly. This lets the ensemble split across modes, including rare ones the prior almost never samples. Guiding each structure on its own misses them.</p>
@@ -70,8 +69,7 @@
     </p>
     <p>
       Experiments do see this distribution, but only through averages. An X-ray density map averages over trillions of
-      copies in a crystal, and nuclear magnetic resonance (NMR) measurements average over molecules and over time. AlphaFold was trained mostly on single
-      structures fitted to that data, so it learned to predict the mode. It is very good at the mode, and that is exactly why
+      copies in a crystal, and nuclear magnetic resonance (NMR) measurements average over molecules and over time. AlphaFold3 was trained mostly on single structures fitted to crystal data, so it learned to predict the mode. When a crystal showed two conformations, only the major one was kept for training. It is very good at the mode, and that is why
       it misses the rest of the distribution.
     </p>
 
@@ -89,7 +87,7 @@
       p(ensemble | data) &nbsp;&prop;&nbsp; p(data | ensemble) &nbsp;&times;&nbsp; p(ensemble | sequence)
     </p>
     <p>
-      AlphaFold3 is a diffusion model, so it gives us the prior term for free, in the form of a score we can follow. For the
+      AlphaFold3 is a diffusion model, so it gives us the prior term directly, in the form of a score we can follow. For the
       likelihood we wrote differentiable "forward models", little simulators of what each experiment would see for a given
       structure. For crystallography that is an electron density map, and for NMR it is nuclear Overhauser effect
       (NOE) restraints, which say that two hydrogen atoms are close on average. During sampling, the gradient of the likelihood is added to AlphaFold's own update, nudging the
@@ -103,7 +101,7 @@
 
     <h2>Guide the ensemble, not each structure</h2>
     <p>
-      This is the main idea of the paper. The prior is separable, since every structure in the ensemble is
+      The prior is separable, since every structure in the ensemble is
       its own AlphaFold sample. The likelihood is <strong>not</strong> separable, because the experiment only sees the
       <em>average</em>. So guiding each of a hundred structures to fit the data on its own does not work.
     </p>
@@ -111,21 +109,17 @@
       With that approach (we call it i.i.d. guidance), every structure is trying to explain the <em>whole</em> measurement by
       itself. When the data comes from a mix of two conformations, no single structure can do that, so they all compromise in
       the same way. If instead the ensemble is guided jointly, each member feels how the <em>group</em> is doing. If conformation B is
-      already over-represented, the gradient pushes some members toward A. This is much easier to see than to read.
+      already over-represented, the gradient pushes some members toward A.
     </p>
 
     <div class="demo wide" id="ensemble-demo">
       <div class="demo-head"><span class="tag">Demo</span><h4>Fitting a two-state measurement with an ensemble</h4></div>
       <div class="demo-body">
         <p class="demo-intro">
-          A 1D cartoon, not the real model. The prior is a two-bump mixture, the "density" of each member is a Gaussian blob,
-          and sampling is annealed Langevin dynamics with guidance. The same guidance strength is used in both guided modes.
-          The only difference is whether the likelihood is computed per member or on the average.
-        </p>
-        <p class="demo-intro">
-          A loop can sit in conformation A or B, and the crystal has both, so the measured density (green) has two bumps.
-          The prior strongly prefers B (dotted line). Each dot is one ensemble member, and the orange line is the density the
-          ensemble produces. Switch modes and watch the sampler run.
+          A one-dimensional toy, not the real model. A loop can sit in conformation A or B, and the crystal contains both, so
+          the measured density (green) has two bumps. The prior strongly prefers B (dotted line). Each dot is one ensemble
+          member, and the orange line is the density they produce together. Both guided modes use the same guidance strength.
+          The only difference is whether each member or the ensemble average is matched to the data.
         </p>
         <div class="controls" style="margin-top:0;margin-bottom:14px">
           <div class="seg" role="group" aria-label="Guidance mode">
@@ -156,17 +150,16 @@
     </div>
 
     <p>
-      Without guidance, nearly everyone sits in B, because that's what the prior believes. With i.i.d. guidance, each member tries to cover both bumps on its own. The best a single blob
-      can do is sit between them, in a conformation that isn't actually there. Pulled there by the guidance and toward B by the prior,
-      most members stay in B, and at most a few end up in the middle. Joint guidance is the only one that splits the ensemble and
-      reproduces both bumps.
+      Without guidance, nearly every member sits in B, as the prior prefers. With i.i.d. guidance, the best a single member
+      can do is land halfway between A and B, in a conformation that isn't actually there. The prior pulls the other way, so
+      most members stay in B and only a few end up in the middle. Only joint guidance splits the ensemble between A and B and
+      reproduces the measurement.
     </p>
 
     <h2>What it finds in real crystals</h2>
     <p>
       This isn't only a toy effect. The Protein Data Bank (PDB) is full of "altlocs", regions where crystallographers modeled two
-      alternative conformations because the density clearly showed both. Many visualization tools just show the first one by
-      default. In the human NBR1 protein (PDB 4OLE), a segment of nine amino acids is either a helix or a strand. AlphaFold3
+      alternative conformations because the density clearly showed both.  In the human NBR1 protein (PDB 4OLE), a segment of nine amino acids is either a helix or a strand. AlphaFold3
       predicts only one of them. Density-guided AlphaFold3 recovers both.
     </p>
 
@@ -177,14 +170,14 @@
 
     <p>
       Across a benchmark of altloc cases, the guided ensembles consistently fit the density better than unguided AlphaFold3,
-      and they were consistently bimodal where unguided AlphaFold3 typically gave a single mode. On 15 more proteins, with
+      and they were bimodal where unguided AlphaFold3 typically gave a single mode. On 15 more proteins, with
       regions of up to 22 amino acids optimized, the guided structures matched or beat the deposited PDB models on
       density agreement in every case.
     </p>
 
     <h2>NMR, from hours to minutes</h2>
     <p>
-      NMR is where the ensemble view really matters. An NOE indicates that two hydrogens are close <em>on average</em>.
+      NMR is where the ensemble view matters most. An NOE indicates that two hydrogens are close <em>on average</em>.
       The standard workflow fits structures with restrained molecular dynamics (MD), and fitting conformers one at a time tends to
       give rigid ensembles that don't reflect the real motion. Doing it properly with ensemble MD takes days even for small
       proteins.
@@ -202,8 +195,8 @@
     </figure>
 
     <p>
-      Guidance takes a few minutes per protein instead of many hours. In the follow-up we ran it on
-      <a href="experiment-guided-alphafold3.html">91 NMR systems</a>, where the guided ensembles satisfied the restraints
+      Guidance takes a few minutes per protein instead of many hours. In the <a href="experiment-guided-alphafold3.html">follow-up</a> we ran it on
+      91 NMR systems, where the guided ensembles satisfied the restraints
       better than the deposited NMR structures in 77% of cases.
     </p>
 
