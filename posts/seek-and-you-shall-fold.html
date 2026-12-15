@@ -41,7 +41,7 @@
       <a class="back-link" href="../publications.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All publications</a>
       <div class="pub-meta"><span class="chip">MLSB @ EurIPS 2025</span></div>
       <h1>Seek and You Shall Fold</h1>
-      <p class="post-sub">How can a generative model be guided by a reward that has no gradients? Instead of following gradients, we let a population of samples evolve.</p>
+      <p class="post-sub">How can a generative model be guided by a reward that has no gradients? We evolve its samples instead.</p>
       <p class="post-authors">Nadav Bojan Sellam*, <b>Meital Bojan</b>*, Paul Schanda, Alex M. Bronstein &middot; ISTA &amp; Technion &middot; <span style="font-size:.85em">*equal contribution</span></p>
       <div class="post-links">
         <a class="btn" href="https://arxiv.org/abs/2511.13244" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>arXiv</a>
@@ -54,12 +54,11 @@
       <p class="label">In short</p>
       <p>
         Guiding a diffusion model usually needs a differentiable reward, but many widely used predictors of experimental data,
-        such as random forests and lookup tables, have no gradients. We instead run an evolutionary search over the latent
-        noise of a pretrained protein generator (BioEmu). With nuclear magnetic resonance (NMR) distance restraints as the
-        reward, it recovers folds that AlphaFold3 and BioEmu get wrong. With a chemical-shift predictor, the score improves
+        such as random forests and lookup tables, have no gradients. We instead run an evolutionary search in the latent space of a pretrained protein generator (BioEmu). With nuclear magnetic resonance (NMR) distance restraints as the
+        reward, it recovers folds that AlphaFold3 and BioEmu get wrong. With a predictor of chemical shifts, a key NMR observable, the score improves
         but the structures don&rsquo;t, a clear case of optimizing a proxy.
       </p>
-      <p class="new"><b>What&rsquo;s new.</b> Guidance without gradients. Any black-box score can steer a protein generator, because the search perturbs structures through the generator&rsquo;s own latent space and they stay close to physically plausible structures. As far as we know, this is the first time a chemical-shift predictor was used directly to guide a structure generator.</p>
+      <p class="new"><b>What&rsquo;s new.</b> Guidance without gradients. Any black-box score can steer a protein generator, because the search perturbs structures through the generator&rsquo;s own latent space, so they stay physically plausible. As far as we know, this is the first time a chemical-shift predictor was used directly to guide a structure generator.</p>
     </div>
 
     <h2>The differentiability barrier</h2>
@@ -72,8 +71,8 @@
       the data likelihood. This works well when a differentiable model of the experiment is available, which is often not the
       case. Chemical shifts, the most widely measured and information-rich NMR signal, reflect each atom&rsquo;s local
       environment and are a key example.
-      Widely used chemical shift predictors, like UCBShift and SHIFTX2, are built from random forests, sequence
-      alignment and lookup tables. They are mature and widely trusted, and they have no gradients.
+      Standard chemical shift predictors, like UCBShift and SHIFTX2, are built from random forests, sequence
+      alignment and lookup tables. They are mature and trusted, and they have no gradients.
     </p>
     <p>Even when gradients exist, gradient guidance has several well-known limitations:</p>
     <ul>
@@ -83,12 +82,13 @@
       <li>it's easy to overfit to noise and end up with broken structures that need to be discarded or relaxed.</li>
     </ul>
 
-    <h2>A genetic algorithm that respects proteins</h2>
+    <h2>A genetic algorithm for proteins</h2>
     <p>
-      The idea is simple. Keep a population of candidate structures, score them with any black-box function, keep the
-      good ones, perturb them, and repeat. The hard part is the perturbation. A protein lives in a very delicate space, and
-      changing its coordinates at random produces something that isn't a protein anymore. So we perturb it
-      <em>through the generator</em>.
+      A genetic algorithm needs only a score, so any black-box function will do. It evolves a population of candidate
+      structures, keeping the ones that score well and perturbing them, generation after generation. The hard part is the perturbation. A protein lives in a very delicate space, and
+      changing its coordinates at random produces something that isn't a protein anymore.
+      Random changes also move many parts at once, so it is hard to tell which one made the score better or worse. So we perturb it
+      <em>through the generator</em>, one amino acid at a time.
     </p>
 
     <figure class="fig">
@@ -98,12 +98,12 @@
 
     <p>Three choices make it work for proteins:</p>
     <ul class="keypoints">
-      <li><span class="n">1</span><span><strong>Single-amino-acid perturbations.</strong> We run the generator <em>backwards</em> from a structure to an intermediate noise level <span class="math">t</span> twice, once with a deterministic ODE and once with a stochastic SDE. We then pick <em>one amino acid</em> at random, swap its ODE latent for its SDE latent, and decode forward again. The result is a new structure that's still physically plausible, with the change concentrated around that amino acid.</span></li>
+      <li><span class="n">1</span><span><strong>Single-amino-acid perturbations.</strong> We run the generator <em>backwards</em> from a structure to an intermediate noise level <span class="math">t</span> twice, once with a deterministic ordinary differential equation (ODE) and once with a stochastic differential equation (SDE). We then pick <em>one amino acid</em> at random, swap its ODE latent for its SDE latent, and decode forward again. The result is a new structure that's still physically plausible, with the change concentrated around that amino acid.</span></li>
       <li><span class="n">2</span><span><strong>No crossover.</strong> Classic genetic algorithms mix two parents. For proteins that creates destabilizing global jumps, so we turned it off.</span></li>
       <li><span class="n">3</span><span><strong>An annealing schedule.</strong> The noise level <span class="math">t</span> decides how big the change is. Early on, <span class="math">t</span> is high, so changes are large and exploratory. Later, <span class="math">t</span> is lowered every generation, so changes get smaller for fine refinement. It's the same idea as simulated annealing in molecular dynamics, where the system is cooled down slowly.</span></li>
     </ul>
     <p>
-      Each pass has its own job. The ODE is deterministic, so its backward and forward passes undo each other: on its
+      The single-amino-acid perturbation needs both backward runs. The ODE is deterministic, so its backward and forward passes undo each other. On its
       own, the round trip gives back the same structure. That keeps every amino acid we didn't pick exactly where it was. The
       SDE injects fresh random noise on the way back, so its latent is a new, random one that is still in distribution for
       noise level <span class="math">t</span>. Swapping in the SDE latent for a single amino acid gives us a random change
@@ -187,8 +187,8 @@
 
     <h3>Chemical shifts, the hard case</h3>
     <p>
-      Finally, the goal we started with. We used UCBShift as the black-box predictor and scored structures by how well their
-      predicted C&alpha; shifts matched, on synthetic shifts for 1DEC and on real experimental shifts for 1DFU.
+      Finally, the goal we started with. We used UCBShift, a widely used chemical shift predictor, as the black box and scored structures by how well their
+      predicted C&alpha; shifts matched, on synthetic shifts for the peptide 1DEC from above, and on real experimental shifts for the protein 1DFU.
     </p>
 
     <figure class="fig">
@@ -197,8 +197,7 @@
     </figure>
 
     <p>
-      The score kept improving. But the structures did <em>not</em> converge to the experimental ensemble. This is a central
-      result of the paper. <strong>Agreeing with a chemical shift predictor doesn't mean agreeing with the
+      The score kept improving. But the structures did <em>not</em> converge to the experimental ensemble.  <strong>Agreeing with a chemical shift predictor doesn't mean agreeing with the
       real structure</strong>. In ML terms, the search found adversarial examples for the reward model. It is consistent with what we saw in <a href="mlff-protein-environments.html">our force-field paper</a>,
       where UCBShift's predictions turned out to be only loosely tied to the local physics. So the bottleneck isn't the search anymore, it's the
       predictor. Physically grounded predictors, like the <a href="mlff-protein-environments.html">one based on a machine learning force field (MLFF)</a> from
