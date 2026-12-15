@@ -54,20 +54,20 @@
     <div class="tldr">
       <p class="label">In short</p>
       <p>
-        Flow-matching models turn noise into data by following a learned vector field. Because the field is learned
-        imperfectly, some samples land off-target, and a better ODE solver can't fix that. The key observation is that running the
-        <em>same imperfect field</em> in reverse from the data distribution gives intermediate
-        distributions that the model carries exactly back to the data distribution (as distributions, not by memorizing
-        individual images). We train a small corrector that moves samples toward them. One extra network call
-        takes CIFAR-10 FID from 4.34 to 3.45, better than an adaptive solver using three times the compute.
-</p>
-      <p class="new"><b>What&rsquo;s new.</b> A correction target that is exact for the model as it actually is, not for an idealized one. We prove the two paths coincide only when the model is perfect, and, under simplifying assumptions, analyze how much each correction step can help, which suggests where corrections are worth spending.</p>
+        Flow-matching models turn noise into data by following a learned vector field. The field is learned imperfectly,
+        so some samples land off-target, and a better solver can&rsquo;t fix that. However, if the same imperfect field is run
+        backwards from the data, it gives a path that the model follows exactly back to the data. This holds for
+        the distribution as a whole, not for individual images. We train a small corrector
+        that moves samples toward this path. One extra network call takes CIFAR-10 FID from 4.34 to 3.45, better than an
+        adaptive solver using three times the compute.
+      </p>
+      <p class="new"><b>What&rsquo;s new.</b> A correction target that is exact for the model as it actually is, not for an idealized one. We prove the two paths coincide only when the model reaches the data exactly.</p>
     </div>
 
     <h2>Where the errors come from</h2>
     <p>
       A flow-matching model learns a velocity field <span class="math">v(x, t)</span>. Generation starts from Gaussian
-      noise at <span class="math">t = 0</span> and follows the arrows until <span class="math">t = 1</span>. With a
+      noise at <span class="math">t = 0</span> and moves along this field until <span class="math">t = 1</span>. With a
       perfect model and infinitely small integration steps, samples would land exactly on the data distribution.
     </p>
     <p>
@@ -75,7 +75,7 @@
       instead of infinitely many small ones. Discretization error has received most of the attention, and many advanced solvers address it. The
       other is that <strong>the field itself is wrong</strong>. A neural network trained on finite data with finite capacity
       learns an approximation, so even a perfect solver ends up at a distribution that is close to the data,
-      but not the data.
+      but not the data. We set out to understand this second error.
     </p>
     <p>
       In diffusion models, this kind of drift is commonly addressed with <em>predictor&ndash;corrector</em> sampling. After
@@ -90,19 +90,19 @@
       guaranteed to lead anywhere useful.
     </p>
     <p>
-      A flow is an ODE, and ODEs can be run in reverse. Integrating the learned field <em>backwards</em> from the data, from
+      The model defines an ordinary differential equation (ODE), and ODEs can be run in reverse. Integrating the learned field <em>backwards</em> from the data, from
       <span class="math">t = 1</span> to <span class="math">t = 0</span>, gives a sequence of distributions, which we call the
-      <strong>backward marginals</strong>. The whole paper is built on the following observation: running the model forward
-      from the backward marginals retraces those steps and lands <em>exactly on the data distribution</em>, no matter how
-      imperfect the field is.
+      <strong>backward marginals</strong>. Running the model forward from where the backward path
+      starts retraces those steps and lands <em>exactly on the data distribution</em>, no matter how imperfect the field is.
+      The whole paper builds on this.
     </p>
     <p class="pullquote">
       An imperfect model still has a path that leads exactly to the data distribution.
     </p>
     <p>
-      The model's actual path starts from true Gaussian noise, and the backward path starts from a slightly different
-      distribution (whatever the data turns into after flowing backwards). These two paths overlap a lot, and the samples that
-      end up off-target come from the places where they differ. We even prove that the forward and backward paths agree
+      The model's actual path starts from true Gaussian noise, and the backward path starts from wherever
+      the data ends up at <span class="math">t = 0</span>, which is slightly different. These two paths overlap a lot, and the samples that
+      end up off-target come from the places where they differ. We prove that the forward and backward paths agree
       everywhere <em>if and only if</em> the model reaches the data exactly.
     </p>
 
@@ -117,11 +117,13 @@
       <figcaption><b>The two paths in 2D.</b> (a) Gaussian source in red, target in blue. (b) The path the model actually takes from noise. (c) The path obtained by running the same model backwards from the data. Note that where the backward path starts (black, in c) is not quite the Gaussian we sample from.</figcaption>
     </figure>
 
-    <h2>Seeing the two paths</h2>
+    <h2>The two paths on a toy example</h2>
     <p>
-      Here is the same picture with particles. The data is six blobs on a ring, and the "model" is the exact flow for this
-      data with its sense of which blob a point belongs to deliberately blurred, the way an under-fit network smooths
-      things out. Compare the three numbers under the plot.
+      The demo below shows both paths on a toy example. The data is six clusters arranged on a ring. To get an imperfect
+      model, we take the exact flow for this data and blur it, so it is less sure which cluster each point is heading to.
+      This mimics how an under-fit network smooths things out. The cloud first shrinks and then splits into clusters.
+      That is expected, because each particle moves on a straight line between a random noise point and a random data point.
+      Compare the three numbers under the plot.
     </p>
 
     <div class="demo wide" id="flows-demo">
@@ -141,7 +143,7 @@
           </div>
           <button class="btn" type="button" id="flows-play" style="padding:6px 14px">▶ Play</button>
         </div>
-        <canvas aria-label="Particles flowing from a Gaussian to six blobs on a ring"></canvas>
+        <canvas aria-label="Particles flowing from a Gaussian to six clusters on a ring"></canvas>
         <div class="controls">
           <div class="grow">
             <div class="ctl-label"><span>Time t</span><output id="flows-t-out">1.00</output></div>
@@ -167,23 +169,24 @@
           <span><i style="background:var(--ochre)"></i>model's path (from noise)</span>
           <span><i style="background:var(--olive)"></i>backward path (from data)</span>
           <span><i style="background:var(--olive-deep)"></i>corrected samples</span>
-          <span><i class="dash" style="color:var(--olive)"></i>target blobs</span>
+          <span><i class="dash" style="color:var(--olive)"></i>target clusters</span>
         </div>
       </div>
     </div>
 
     <p>
-      The model on its own puts a share of its samples between the blobs. Start the <em>same imperfect model</em> on the
-      backward path and none land there, because that path is exact for it. Press <strong>Play</strong> on the backward path to see
-      why the model misses it. It starts from a cloud that is almost, but not quite, the Gaussian we sample from. The
-      corrected view closes most of the gap with three small nudges toward the backward path, without ever being told
-      where a sample should end up.
+      On its own, the model puts some samples between the clusters. Started from the beginning of the backward path,
+      the <em>same imperfect model</em> puts none there, because that path is exact for it. Press <strong>Play</strong> on the
+      backward path to see why the model misses it. Its starting cloud is close to the Gaussian we sample from, but not
+      quite the same. The corrected view closes most of the gap with three small nudges toward that path, without knowing
+      where any sample should end up.
     </p>
 
     <h2>How to correct</h2>
     <p>
-      So after each solver step, we move the sample from the model's path toward the backward path at the same
-      time. We get the backward marginals for free. Just take training images and run the frozen flow model in reverse.
+      After each solver step, we move the sample from the model's path toward the backward path at the same
+      time. The backward marginals need no extra data or model. We run the training
+      images backwards through the frozen flow model.
     </p>
 
     <figure class="fig">
@@ -193,8 +196,8 @@
 
     <p>We tried two kinds of correctors, both much smaller than the flow model itself.</p>
     <ul class="keypoints">
-      <li><span class="n">1</span><span><strong>A score model.</strong> A denoiser trained only on backward-marginal samples. One step along its gradient pulls a sample toward the backward path. It never sees the model's own mistakes during training, and it still works best.</span></li>
-      <li><span class="n">2</span><span><strong>A robust classifier.</strong> It learns to tell "forward" samples from "backward" samples at each time, and we follow its gradient toward "backward". Making those gradients useful took some care (adversarial training and a gradient-alignment loss).</span></li>
+      <li><span class="n">1</span><span><strong>A score model.</strong> A denoiser trained only on backward-marginal samples. One step along its gradient pulls a sample toward the backward path. Although it never sees the forward marginals, where it is actually applied, it works best.</span></li>
+      <li><span class="n">2</span><span><strong>A robust classifier.</strong> It learns to tell "forward" samples from "backward" samples at each time step, and we follow its gradient toward "backward". Making those gradients useful took some care (adversarial training and a gradient-alignment loss).</span></li>
     </ul>
     <p>
       The classic way to use a score model for correction is many steps of Langevin dynamics.
@@ -212,14 +215,14 @@
       <li>If each correction removes a fixed <em>amount</em> of error, <strong>early</strong> corrections matter more, because errors made early get amplified on the way to the end.</li>
       <li>If each correction removes a fixed <em>fraction</em> of error, position doesn't matter, so corrections belong wherever the corrector is <strong>strongest</strong>.</li>
     </ul>
-    <p>The experiments really do show different correctors preferring different steps.</p>
+    <p>The experiments show different correctors preferring different steps.</p>
 
     <figure class="fig">
       <div class="fig-plate"><div class="fig-row two">
         <img class="zoomable" loading="lazy" decoding="async" src="../assets/img/flows/fid-cumulative.webp" alt="FID vs accumulated correction steps for score and classifier models">
         <img class="zoomable" loading="lazy" decoding="async" src="../assets/img/flows/fid-single-step.webp" alt="FID when correcting at a single time step">
       </div></div>
-      <figcaption><b>CIFAR-10, OT-CFM with 10 RK4 steps.</b> Left: adding corrections step by step. The classifier improves steadily, and the score model does most of its work at the very end. Right: a single correction at each step. The score model's last-step correction is striking, which suggests the base model leaves a bit of residual noise in its final images.</figcaption>
+      <figcaption><b>CIFAR-10, OT-CFM with 10 RK4 steps.</b> Left: adding corrections step by step. The classifier improves steadily, and the score model does most of its work at the very end. Right: a single correction at each step. The score model's last-step correction stands out, which suggests the base model leaves a bit of residual noise in its final images.</figcaption>
     </figure>
 
     <h2>Results</h2>
@@ -236,8 +239,8 @@
     </figure>
 
     <p>
-      The corrections are notably <em>selective</em>. Most images barely change, and the
-      corrector spends its effort on the outliers, which is exactly what is expected if the two paths mostly overlap
+      The corrections are <em>selective</em>. Most images barely change, and the
+      corrector spends its effort on the outliers, as expected if the two paths mostly overlap
       and differ only at the edges.
     </p>
 
@@ -250,9 +253,9 @@
       <span class="label">Limitations</span>
       <p>
         The whole method relies on the flow being invertible, so that running it backward and then forward returns
-        to the starting point. That's true for ODE flows in theory and approximately true in practice, and we can't verify it fully on real
-        models. Extending the idea to models that are only approximately reversible, like diffusion models, is still open.
-        Also, the method is an add-on. It improves an existing model at almost no cost, but it doesn't replace a better model.
+        to the starting point. That holds exactly for ODEs, but numerical solvers add small errors, so on real
+        models it holds only approximately. Extending the idea to models sampled with noise, like many diffusion models, is still open.
+        Also, the method is an add-on. It improves an existing model at a small extra cost, but it doesn't replace a better model.
       </p>
     </div>
     <div class="post-end">
