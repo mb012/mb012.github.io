@@ -41,7 +41,7 @@
       <a class="back-link" href="../publications.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>All publications</a>
       <div class="pub-meta"><span class="chip">ICLR 2026</span><span class="chip quiet">GenBio @ ICML 2025</span></div>
       <h1>Representing local protein environments with machine learning force fields</h1>
-      <p class="post-sub">A machine learning force field trained on small molecules has never seen a protein. It turns out it already understands a lot of protein chemistry anyway.</p>
+      <p class="post-sub">Can a model pretrained on simple systems represent complex ones it never saw? A machine learning force field trained only on small molecules turns out to capture a lot of protein chemistry.</p>
       <p class="post-authors"><b>Meital Bojan</b>*, Sanketh Vedula*, Advaith Maddipatla, Nadav Bojan Sellam, Anar Rzayev, Federico Napoli, Paul Schanda, Alex M. Bronstein &middot; ISTA &amp; Technion &middot; <span style="font-size:.85em">*equal contribution</span></p>
       <div class="post-links">
         <a class="btn" href="https://arxiv.org/abs/2505.23354" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>arXiv</a>
@@ -55,21 +55,23 @@
     <div class="tldr">
       <p class="label">In short</p>
       <p>
-        Machine learning force fields (MLFFs) are equivariant graph networks pretrained to regress quantum-chemical energies
-        and forces of small molecules. We use their frozen features to describe the local 3D neighborhood of each amino acid in a
-        protein, a domain they never saw. Zero-shot, the embedding space already clusters by structural and chemical properties.
-        With small heads trained on top, the features beat sequence-model embeddings and set the state of the art for predicting
-        nuclear magnetic resonance (NMR) chemical shifts, a measurement that is very sensitive to the local environment.
+        Machine learning force fields (MLFFs) are equivariant graph networks trained to predict the energy of small
+        molecules from their 3D atomic positions. They have never seen a protein, a chain of
+        hundreds of amino acids and thousands of atoms folded into a specific shape. We use features from a frozen MLFF to represent the
+        local environment of each amino acid. Without any
+        training, these features already group amino acids by structure and chemistry. With small networks trained on top,
+        they beat protein language model embeddings and set the state of the art for predicting chemical shifts, a nuclear
+        magnetic resonance (NMR) measurement that is very sensitive to each atom's surroundings.
       </p>
-      <p class="new"><b>What&rsquo;s new.</b> Force fields become general-purpose representation learners, not just simulators. Their features behave physically where the current best chemical-shift predictor doesn&rsquo;t, and because the feature space is so well structured, density estimation in it gives the first confidence score for chemical-shift prediction.</p>
+      <p class="new"><b>What&rsquo;s new.</b> MLFFs become general-purpose representation learners, not just simulators. Their features behave physically where the current best chemical-shift predictor doesn&rsquo;t, and because the feature space is so well structured, density estimation in it gives the first confidence score for chemical-shift prediction.</p>
     </div>
 
     <h2>What does an amino acid "see"?</h2>
     <p>
       A lot of what a protein does happens locally, in a binding pocket, a catalytic site or a single flipping side chain. To do
-      machine learning on these local environments requires a good way to describe them, one that captures the atoms, the
-      bonds and the subtle chemistry around them. Hand-crafted descriptors (dihedral angles, hydrogen bonds, electrostatics)
-      capture part of it, but they don't generalize well. Sequence models like ESM capture a lot, but they don't
+      machine learning on these local environments requires a good way to describe them, one that reflects the atoms, the bonds and the subtle chemistry around them. Hand-crafted descriptors (dihedral angles, hydrogen bonds, electrostatics)
+      capture part of it, but they don't generalize well. Protein language models like Evolutionary Scale
+      Modeling (ESM), trained on millions of protein sequences, capture a lot, but they don't
       really "see" the 3D chemistry.
     </p>
     <p>
@@ -100,26 +102,26 @@
 
     <figure class="fig">
       <div class="fig-plate"><img class="zoomable" loading="lazy" decoding="async" src="../assets/img/iclr/umap.webp" alt="UMAP of MACE features colored by secondary structure, amino acid, backbone dihedral angles and chemical shift"></div>
-      <figcaption><b>One map, four colorings.</b> The same 2D projection of MACE features, colored by secondary structure, amino acid identity, backbone dihedral angles (&phi;, &psi;) and C&alpha; secondary chemical shift. Helices and strands separate cleanly, and so do amino acids. The force field was never told any of this.</figcaption>
+      <figcaption><b>One map, four colorings.</b> The same 2D projection of MACE features, colored by secondary structure, amino acid identity, backbone dihedral angles (&phi;, &psi;) and C&alpha; secondary chemical shift. Helices and strands separate cleanly, and so do amino acids. The MLFF was never told any of this.</figcaption>
     </figure>
     <p>
-      With small networks trained on top of the frozen features, we predicted secondary structure, amino acid identity and
+      The map shows that the information is there. To measure how much, we trained small networks on top of the frozen
+      features to predict secondary structure (whether the chain forms a helix, a strand or a loop), amino acid identity and
       pK<sub>a</sub> values (how readily a side chain gives up a proton, which depends on its local electrostatics). The MLFF
-      features beat learned embeddings, ESM-based features and classic pK<sub>a</sub> predictors. Which force field was best
-      depended on the task, with MACE and Egret best for structure and AIMNet best for pK<sub>a</sub>.
+      features beat learned embeddings, features from ESM protein models, and classic pK<sub>a</sub> predictors. These are fairly coarse properties, though. Chemical shifts are a much finer test.
     </p>
 
-    <h2>A predictor that respects physics</h2>
+    <h2>A predictor that follows the physics</h2>
     <p>
-      The task we cared about most was <strong>chemical shifts</strong>, the most widely measured NMR observable and a
-      very sensitive reporter of the local environment. The current state of the art, UCBShift, combines sequence and
+      The task we cared about most was <strong>chemical shifts</strong>, the most widely measured NMR observable. They are
+      very sensitive to each atom's local environment. The current state of the art, UCBShift, combines sequence and
       structure alignment to reference proteins with a random forest. It's accurate, but it depends on having similar
       references, and it isn't obviously grounded in the local physics (a point that
       <a href="seek-and-you-shall-fold.html">Seek and You Shall Fold</a> later ran into as well).
     </p>
     <p>
-      Our predictor is a small neural network on the frozen MLFF features of the target atom, with a separate model for each atom type. It beats
-      UCBShift on both backbone and side-chain heavy atoms. The one exception is the H&alpha; hydrogen, where it's slightly
+      Our predictor is a small neural network trained on the frozen MLFF features of the target atom, with a separate model for each atom type. It beats
+      UCBShift on both backbone and side-chain heavy atoms (everything except hydrogen). The one exception is the H&alpha; hydrogen, where it's slightly
       behind.
     </p>
 
@@ -129,20 +131,21 @@
     </figure>
 
     <p>
-      Lower error alone does not show that the predictor behaves <em>physically</em>. A clean test is the ring
-      current. When an aromatic ring like phenylalanine's sits in a magnetic field, its delocalized electrons circulate and
-      create their own small field, which shifts the signals of nearby atoms. Rotating the ring about its axis should change
-      those shifts in a very specific way. Before looking at the models, here is what the physics predicts.
+      Lower error alone does not show that the predictor has learned the right physics. For that we need a test where we
+      know exactly what the answer should look like. Some amino acids, like phenylalanine, contain a flat ring of carbon atoms. In the strong magnetic field of
+      an NMR machine, electrons circulate around this ring and create a small magnetic field of their own, called a ring
+      current. It shifts the signals of nearby atoms. Rotating the ring should change those shifts in a simple, predictable
+      pattern.
     </p>
 
     <div class="demo wide" id="ring-demo">
       <div class="demo-head"><span class="tag">Demo</span><h4>What a rotating ring should do to its neighbors</h4></div>
       <div class="demo-body">
         <p class="demo-intro">
-          This is the textbook point-dipole approximation, not our model. The shift at a nearby atom is proportional to
+          This is the standard textbook formula, not our model. The shift at a nearby atom is proportional to
           (1 &minus; 3cos&sup2;&theta;)/r&sup3;, where r is its distance from the ring and &theta; the angle to the ring's normal.
-          Rotate the ring and watch the four C&alpha; atoms. Two things to notice. Every curve repeats every
-          180°, because flipping a ring over gives the same ring. The effect also fades fast with distance (1/r&sup3;). At
+          Rotate the ring and watch the four C&alpha; atoms. Two things to notice: (1) every curve repeats every
+          180°, because flipping a ring over gives the same ring, and (2) the effect fades fast with distance (1/r&sup3;). At
           3&nbsp;Å it&rsquo;s about a ppm, and at 10&nbsp;Å it&rsquo;s essentially gone.
         </p>
         <div class="demo-panels two">
@@ -165,8 +168,9 @@
     </div>
 
     <p>
-      So that's what a physically sensible predictor should do. We ran this experiment synthetically on a real protein structure. We took
-      a phenylalanine (residue 50 in PDB 1ZV6), computationally rotated its ring through all angles, and asked both predictors for the shifts
+      A predictor that has learned the physics should reproduce this pattern. We tested both predictors on a real protein
+      structure. We took
+      a phenylalanine (residue 50 in PDB 1ZV6), rotated its ring through all angles in the computer, and asked both predictors for the shifts
       of the surrounding atoms.
     </p>
 
@@ -189,7 +193,7 @@
     <h2>Knowing when not to trust it</h2>
     <p>
       Because the feature space is so well organized, we can estimate a density over it, essentially asking "how typical is
-      this environment compared to the ones we've seen?" This turns out to be sensitive. It scores relaxed structures
+      this environment compared to the ones we've seen?" This density turns out to be informative. It scores relaxed structures
       higher than unrelaxed ones, and conditional versions of it separate helices, strands and turns.
     </p>
     <p>
@@ -205,7 +209,7 @@
     <div class="note">
       <span class="label">Limitations</span>
       <p>
-        We kept the force fields frozen, and fine-tuning them on protein data might give more. Our
+        We kept the MLFFs frozen, and fine-tuning them on protein data might give more. Our
         H&alpha; predictions are still slightly behind UCBShift. We also trained and tested on AlphaFold2-predicted structures
         (relaxed with a force field), which keeps the data consistent but isn't the same as experimental structures.
       </p>
@@ -217,7 +221,7 @@
       effects are consequences of those same interactions, and the interactions are the same in a small molecule and in a protein.
     </p>
     <p>
-      Unlike UCBShift, the resulting predictor is fully differentiable, so it can serve as a likelihood for
+      This also makes the predictor useful beyond prediction. Unlike UCBShift, it is fully differentiable, so it can serve as a likelihood for
       gradient-based guidance.
     </p>
 
