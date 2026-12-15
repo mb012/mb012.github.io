@@ -56,7 +56,7 @@
       <p>
         AlphaFold3 is a strong generative prior over protein structures, but it collapses to one dominant mode and knows
         nothing about the conditions of a specific experiment. We keep it frozen and do posterior sampling with likelihoods
-        from three very different measurement types (NMR, X-ray crystallography and cryo-EM), alone or composed together.
+        from three very different measurement types, nuclear magnetic resonance (NMR), X-ray crystallography and cryo-electron microscopy (cryo-EM), alone or composed together.
         Each data source is one differentiable likelihood term, so adding a modality needs no retraining. The output is a
         small ensemble whose <em>averaged</em> predictions match the data. Guidance reaches rare modes of the frozen model,
         and corrects it where it lacks information about the experiment, such as bound ligands or partner proteins.
@@ -66,8 +66,7 @@
 
     <p>
       This paper grew out of the <a href="experiment-guided-alphafold.html">ICML work</a>, whose post covers the core idea
-      in detail and has an interactive demo of why the ensemble has to be guided <em>jointly</em>. In short, AlphaFold3 is
-      a prior over structures, each experiment is a likelihood, and the ensemble is sampled from the posterior. What this paper adds is scale and breadth. There are more modalities, more kinds of data, observables that
+      in detail and has an interactive demo of why the ensemble has to be guided <em>jointly</em>. What this paper adds is scale and breadth. There are more modalities, observables that
       report directly on motion, large benchmarks, and reweighting with an energy model.
     </p>
 
@@ -81,8 +80,7 @@
       In the ICML paper we guided with nuclear Overhauser effect (NOE) distances, NMR signals that tell which atoms are close on average, and then <em>checked</em> the motion against spin-relaxation
       order parameters (S&sup2;, how much each backbone bond wiggles). Here we went one step further and guided on the
       order parameters themselves. For ubiquitin, a small and well-studied protein, adding an S&sup2; term gives much better agreement with the measured
-      dynamics, similar to expensive physics simulations constrained by the NMR data, at a small fraction of the cost, and with
-      little or no cost in distance-restraint violations.
+      dynamics, similar to expensive physics simulations constrained by the NMR data, at a small fraction of the cost, with few or no extra distance-restraint violations.
     </p>
 
     <figure class="fig wide">
@@ -91,10 +89,12 @@
     </figure>
 
     <p>
-      Then the benchmark. On eight peptides (short protein chains) known to be mispredicted by AlphaFold3 plus 83 proteins from a database of
-      100 NMR datasets, NOE-guided AlphaFold3 improved restraint satisfaction over the deposited PDB ensemble in
+      We then tested it at scale, on 91 systems. These were eight peptides (short protein chains) that AlphaFold3 is known to
+      mispredict, plus 83 proteins from a database of 100 NMR datasets. NOE-guided AlphaFold3 improved restraint satisfaction over the ensemble deposited in the Protein Data Bank (PDB) in
       <strong>70 of 91 cases (about 77%)</strong>. Unguided AlphaFold3 beat the PDB in only 15. The guided version beat the
-      unguided one in every case. An independent check based on chemical shifts, another NMR measurement that reflects each atom's local environment (ANSURR, which compares how rigid a model is with how rigid the shifts say it should be), improved in 92% of cases on one of its two scores.
+      unguided one in every case. In one protein, 2K52, no single structure satisfies the restraints, yet the
+      ensemble does. We also used an independent check, ANSURR. It compares how rigid a model is with how rigid the chemical shifts,
+      another NMR measurement, say it should be. The guided ensembles improved in 92% of cases on one of its two scores.
     </p>
 
     <figure class="fig wide">
@@ -121,8 +121,7 @@
 
     <h2>Cryo-EM, and composing likelihoods</h2>
     <p>
-      Cryo-EM maps are usually lower resolution, which makes them a good match for a strong prior. The insulin receptor
-      shows a nice failure mode. It is made of two identical chains, and AlphaFold3 tends to predict such pairs as too symmetric. It gets the asymmetric state the receptor takes when insulin binds badly wrong. Guided by the map, it fits both the symmetric and asymmetric states. For an amyloid-&beta; fibril, a stacked protein aggregate linked to Alzheimer's disease,
+      Cryo-EM maps are usually lower resolution, which makes them a good match for a strong prior. The insulin receptor is a clear failure case. It is made of two identical chains, and AlphaFold3 tends to predict such pairs as too symmetric. It gets both states partly wrong, especially the asymmetric one that forms when a hormone binds. Guided by the map, it fits both. For an amyloid-&beta; fibril, a stacked protein aggregate linked to Alzheimer's disease,
       AlphaFold3 completely mispredicts how the two chains pack, and guidance fixes it.
     </p>
     <p>
@@ -139,14 +138,16 @@
 
     <h2>Reweighting with an energy model</h2>
     <p>
-      All of the above uses equally weighted ensembles. We also tried weighting conformations by an energy model (a learned energy function derived from Boltz-2, another structure prediction model), either after sampling or inside the guidance itself. Including the energy in
-      the guidance improved restraint satisfaction in about 87% of cases, with a median improvement of around 20%. Energy
-      carries information the measurements don't.
+      So far, every member of the ensemble counts equally. In reality, some conformations are more stable than others,
+      and so more common. An energy function scores this. The lower the energy, the more likely the conformation. We weighted the members with ProteinEBM, a learned energy model derived from Boltz-2, another structure prediction model.
+      Each member gets a weight proportional to exp(&minus;E/kT), either after sampling or inside the guidance itself. Weighting inside the guidance improved restraint satisfaction in about
+      87% of cases, with a median improvement of around 20%. The energy adds information that the measurements alone don't
+      contain.
     </p>
 
     <figure class="fig wide">
       <div class="fig-plate"><img class="zoomable" loading="lazy" decoding="async" src="../assets/img/nature/fig3.webp" alt="Summary statistics: violated constraints and median violations for PDB, AlphaFold3 and NOE-guided; cosine similarity and R-factors for X-ray"></div>
-      <figcaption><b>The benchmarks at a glance.</b> (a) NMR: fraction of violated restraints and median violation for PDB, AlphaFold3 and NOE-guided ensembles, and their improvement relative to the PDB. (b) X-ray: density similarity and R-factors, the standard crystallography fit scores. <span style="opacity:.8">Figure from the paper, CC BY 4.0.</span></figcaption>
+      <figcaption><b>The benchmarks at a glance.</b> (a) NMR: fraction of violated restraints and median violation for PDB, AlphaFold3 and NOE-guided ensembles, and their improvement relative to the PDB. (b) X-ray: how similar the model's density map is to the measured one (higher is better), and the R-factors, which measure how far the diffraction data predicted from the model are from the measured data (lower is better). <span style="opacity:.8">Figure from the paper, CC BY 4.0.</span></figcaption>
     </figure>
 
     <div class="note">
